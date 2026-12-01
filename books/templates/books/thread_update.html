@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h1 class="h3 mb-4">쓰레드 수정</h1>
+
+  <div class="ms-card p-4 shadow-sm" style="max-width: 720px;">
+    <form action="{% url 'books:thread_update' thread.pk %}" method="POST">
+      {% csrf_token %}
+      {% include 'books/_form_fields.html' %}
+      <button type="submit" class="btn btn-ms">저장</button>
+      <a href="{% url 'books:thread_detail' thread.pk %}" class="btn btn-outline-secondary">취소</a>
+    </form>
+  </div>
+{% endblock content %}

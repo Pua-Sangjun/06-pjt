@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <a href="{% url 'books:index' %}" class="d-inline-block mb-3">&larr; 목록으로</a>
+
+  <div class="ms-card shadow-sm mb-4">
+    <div class="p-4 p-md-5 d-flex flex-column flex-md-row gap-4 align-items-center align-items-md-start">
+      <div class="ms-book-cover flex-shrink-0">
+        <div class="ms-arch {% if not cover %}ms-sky{% endif %}">
+          {% if cover %}
+            <a href="{{ cover.get_absolute_url }}">
+              <img src="{{ cover.cover_image.url }}" alt="{{ cover.title }} 커버 이미지" width="220" height="293">
+            </a>
+          {% else %}
+            <div class="ms-arch-empty">{{ book.title }}</div>
+          {% endif %}
+          <div class="ms-clouds"></div>
+        </div>
+        <p class="small ms-muted text-center mt-2 mb-0">
+          {% if cover %}{{ cover.user.username }}님이 띄운 최신 행성{% else %}첫 쓰레드를 쓰면 표지가 생겨요{% endif %}
+        </p>
+      </div>
+      <div class="flex-grow-1 w-100" style="min-width: 0;">
+      {% if book.category %}
+        <span class="ms-badge mb-2">{{ book.category.name }}</span>
+      {% endif %}
+      <h1 class="h3 card-title">{{ book.title }}</h1>
+      <p class="ms-muted mb-1">저자 {{ book.author }}</p>
+      <p class="mb-1">평점 ★ {{ book.rating }}</p>
+      <p class="ms-muted small">등록자 {{ book.user.username }}</p>
+      <hr>
+      <p class="card-text" style="white-space: pre-line;">{{ book.description }}</p>
+
+      {% if request.user == book.user %}
+        <div class="d-flex gap-2">
+          <a href="{% url 'books:update' book.pk %}" class="btn btn-sm btn-outline-ms">수정</a>
+          <form action="{% url 'books:delete' book.pk %}" method="POST"
+                onsubmit="return confirm('이 도서를 삭제할까요? 달린 쓰레드도 함께 사라져요.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">삭제</button>
+          </form>
+        </div>
+      {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <section class="ms-card shadow-sm mb-4">
+    <div class="p-4">
+      <h2 class="h5 card-title mb-3">작가 정보</h2>
+      {% if book.author_info %}
+        <div class="d-flex gap-3 align-items-start">
+          {% if book.author_image %}
+            <img src="{{ book.author_image }}" alt="{{ book.author }} 사진" width="100" height="120"
+                 class="rounded" style="width: 100px; object-fit: cover;">
+          {% endif %}
+          <div>
+            <p class="fw-semibold mb-1">{{ book.author }}</p>
+            <p style="white-space: pre-line;">{{ book.author_info }}</p>
+          </div>
+        </div>
+        {% if book.author_works %}
+          <h3 class="h6 mt-3">대표작</h3>
+          <ul class="mb-0">
+            {% for work in book.author_works %}
+              <li>{{ work }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% else %}
+        <p class="ms-muted mb-0">작가 정보를 불러오지 못했습니다.</p>
+      {% endif %}
+      <p class="small ms-muted mt-3 mb-0">
+        작가 대표작과 작가 정보는 AI가 생성한 정보로, 정확하지 않을 수 있습니다.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <div class="d-flex justify-content-between align-items-end mb-3">
+      <div>
+        <h2 class="h5 mb-1">이 책을 읽은 별들</h2>
+        <p class="small ms-muted mb-0">같은 책을 읽은 사람들의 감정이 저마다의 행성이 됐어요</p>
+      </div>
+      {% if user.is_authenticated %}
+        <a href="{% url 'books:thread_create' book.pk %}" class="btn btn-ms btn-sm">쓰레드 작성</a>
+      {% endif %}
+    </div>
+    {% with threads=book.thread_set.all %}
+      {% if threads %}
+        <div class="ms-shelf">
+          {% for thread in threads %}
+            <a class="ms-book {% if not thread.cover_image %}ms-book-plain{% endif %}"
+               href="{{ thread.get_absolute_url }}" title="{{ thread.title }} · {{ thread.user.username }}">
+              {% if thread.cover_image %}<img src="{{ thread.cover_image.url }}" alt="" width="96" height="96" loading="lazy">{% endif %}
+              <span class="ms-book-title">{{ thread.title|truncatechars:24 }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="ms-muted">아직 작성된 쓰레드가 없습니다. 첫 행성을 띄워 보세요.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+{% endblock content %}

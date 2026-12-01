@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 880px;">
+  <a href="{% url 'books:detail' thread.book.pk %}" class="d-inline-block mb-3">&larr; {{ thread.book.title }}의 하늘로</a>
+
+  <article class="ms-card shadow-sm p-4 p-md-5 mb-4">
+    <div class="row g-4 align-items-start">
+      <div class="col-md-5 text-center">
+        <div class="ms-arch {% if not thread.cover_image %}ms-sky{% endif %}">
+          {% if thread.cover_image %}
+            <img src="{{ thread.cover_image.url }}" alt="{{ thread.title }} 커버 이미지" width="300" height="400" fetchpriority="high">
+          {% else %}
+            <div class="ms-arch-empty">{{ thread.title }}</div>
+          {% endif %}
+          <div class="ms-clouds"></div>
+        </div>
+      </div>
+      <div class="col-md-7">
+        <p class="small ms-muted mb-1">
+          {{ thread.book.author }}의 <a href="{% url 'books:detail' thread.book.pk %}">{{ thread.book.title }}</a>
+        </p>
+        <h1 class="h3 mb-2">{{ thread.title }}</h1>
+        <p class="small ms-muted mb-3">
+          <a href="{% url 'accounts:profile' thread.user.username %}">{{ thread.user.username }}</a>님이
+          {{ thread.reading_date }}에 읽었어요
+        </p>
+
+        {% if thread.mood_keywords %}
+          <p class="small ms-muted mb-1">AI가 읽어낸 이 감상의 감정</p>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            {% for keyword in thread.mood_keywords %}
+              <span class="ms-tag">#{{ keyword }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="d-flex align-items-center gap-2">
+          {% if user.is_authenticated %}
+            <form action="{% url 'books:like' thread.pk %}" method="POST">
+              {% csrf_token %}
+              {% if user in thread.like_users.all %}
+                <button type="submit" class="btn btn-sm btn-ms">♥ 좋아요 취소</button>
+              {% else %}
+                <button type="submit" class="btn btn-sm btn-outline-ms">♡ 좋아요</button>
+              {% endif %}
+            </form>
+          {% endif %}
+          <span class="small ms-muted">{{ thread.like_users.count }}명이 좋아해요</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="my-4">
+    <p class="fs-5 lh-lg mb-0" style="white-space: pre-line;">{{ thread.content }}</p>
+
+    {% if user == thread.user %}
+      <div class="d-flex gap-2 mt-4">
+        <a href="{% url 'books:thread_update' thread.pk %}" class="btn btn-sm btn-outline-ms">수정</a>
+        <form action="{% url 'books:thread_delete' thread.pk %}" method="POST"
+              onsubmit="return confirm('이 쓰레드를 삭제할까요? 표지와 댓글도 함께 사라져요.');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger">삭제</button>
+        </form>
+      </div>
+    {% endif %}
+  </article>
+
+  <section class="ms-card shadow-sm p-4">
+    <h2 class="h5 mb-3">댓글 {{ comments|length }}</h2>
+    {% for comment in comments %}
+      <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+        <a href="{% url 'accounts:profile' comment.user.username %}" class="small fw-semibold">{{ comment.user.username }}</a>
+        <span class="flex-grow-1">{{ comment.content }}</span>
+        {% if user == comment.user %}
+          <form action="{% url 'books:comment_delete' thread.pk comment.pk %}" method="POST">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-link text-danger text-nowrap p-0">삭제</button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="ms-muted">작성된 댓글이 없습니다.</p>
+    {% endfor %}
+
+    {% if user.is_authenticated %}
+      <form action="{% url 'books:comment_create' thread.pk %}" method="POST" class="d-flex gap-2 mt-3">
+        {% csrf_token %}
+        {{ comment_form.content }}
+        <button type="submit" class="btn btn-ms text-nowrap">전송</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock content %}

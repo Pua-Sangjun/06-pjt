@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}{{ person.username }}님의 별{% endblock title %}
+
+{% block style %}
+<style>
+  .ms-avatar { width: 112px; height: 112px; border-radius: 50%; object-fit: cover;
+    border: 4px solid var(--ms-surface); box-shadow: 0 2px 10px rgba(47,42,36,.15); }
+  .ms-avatar-fallback { display: flex; align-items: center; justify-content: center;
+    background: var(--ms-accent); color: var(--ms-night); font-family: var(--ms-serif); font-size: 2.6rem; }
+  .ms-stat { min-width: 84px; }
+  .ms-stat strong { display: block; font-size: 1.35rem; font-family: var(--ms-serif); }
+
+</style>
+{% endblock style %}
+
+{% block content %}
+<section class="ms-card p-4 p-md-5 mb-4 shadow-sm">
+  <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-4">
+    {% if person.profile_image %}
+      <img src="{{ person.profile_image.url }}" alt="{{ person.username }} 프로필 사진" class="ms-avatar">
+    {% else %}
+      <div class="ms-avatar ms-avatar-fallback" aria-hidden="true">{{ person.username|first|upper }}</div>
+    {% endif %}
+
+    <div class="flex-fill text-center text-md-start">
+      <h1 class="h3 mb-1">{{ person.username }}님의 별</h1>
+      <p class="ms-muted mb-3">
+        {{ person.last_name }}{{ person.first_name }}
+        {% if person.gender %} · {{ person.get_gender_display }}{% endif %}
+        {% if person.age %} · {{ person.age }}세{% endif %}
+        {% if person.email %} · {{ person.email }}{% endif %}
+      </p>
+
+      <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-3 text-center mb-3">
+        <div class="ms-stat"><strong>{{ person.followers.count }}</strong><span class="small ms-muted">팔로워</span></div>
+        <div class="ms-stat"><strong>{{ person.followings.count }}</strong><span class="small ms-muted">팔로잉</span></div>
+        <div class="ms-stat"><strong>{{ person.weekly_reading_time|default_if_none:'-' }}</strong><span class="small ms-muted">주간 독서(시간)</span></div>
+        <div class="ms-stat"><strong>{{ person.annual_reading_count|default_if_none:'-' }}</strong><span class="small ms-muted">연간 독서(권)</span></div>
+      </div>
+
+      {% with genres=person.categories.all %}
+        <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-3">
+          <span class="small ms-muted">관심 장르</span>
+          {% for category in genres %}
+            <span class="ms-badge">{{ category.name }}</span>
+          {% empty %}
+            <span class="small ms-muted">아직 고르지 않았어요</span>
+          {% endfor %}
+        </div>
+      {% endwith %}
+
+      {% if request.user == person %}
+        <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
+          <a href="{% url 'accounts:update' %}" class="btn btn-sm btn-ms">회원정보 수정</a>
+          <a href="{% url 'accounts:change_password' %}" class="btn btn-sm btn-outline-ms">비밀번호 변경</a>
+          <form action="{% url 'accounts:delete' %}" method="POST"
+                onsubmit="return confirm('정말 탈퇴할까요? 작성한 기록이 모두 사라집니다.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">회원 탈퇴</button>
+          </form>
+        </div>
+      {% elif request.user.is_authenticated %}
+        <form action="{% url 'accounts:follow' person.pk %}" method="POST">
+          {% csrf_token %}
+          {% if is_following %}
+            <button type="submit" class="btn btn-sm btn-outline-ms">언팔로우</button>
+          {% else %}
+            <button type="submit" class="btn btn-sm btn-ms">팔로우</button>
+          {% endif %}
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 class="h4 mb-3">이 별에 떠오른 행성들 <span class="ms-muted fs-6">· 작성한 쓰레드 {{ threads|length }}개</span></h2>
+  {% if threads %}
+    <div class="ms-shelf">
+      {% for thread in threads %}
+        <a class="ms-book {% if not thread.cover_image %}ms-book-plain{% endif %}"
+           {% if thread.get_absolute_url %}href="{{ thread.get_absolute_url }}"{% endif %}
+           title="{{ thread.title }}">
+          {% if thread.cover_image %}
+            <img src="{{ thread.cover_image.url }}" alt="">
+          {% endif %}
+          <span class="ms-book-title">{{ thread.title|truncatechars:24 }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="ms-card p-4 text-center ms-muted">
+      {% if request.user == person %}아직 떠오른 행성이 없어요. 첫 쓰레드를 남겨 보세요.{% else %}아직 작성한 쓰레드가 없어요.{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock content %}

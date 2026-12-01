@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block style %}
+<style>
+  .ms-book-card { display: flex; gap: 1rem; height: 100%; padding: 1rem; text-decoration: none; color: var(--ms-ink);
+    transition: border-color .15s ease; }
+  .ms-book-card:hover { border-color: var(--ms-gold); color: var(--ms-ink); }
+  .ms-book-card .ms-book { flex-shrink: 0; }
+  .ms-book-card:hover .ms-book { transform: none; }
+  .ms-hero { position: relative; overflow: hidden; text-align: center; color: #fff;
+    padding: 3.5rem 1.5rem 4.5rem; border: 5px solid var(--ms-gold); border-radius: 50% 50% 22px 22px / 140px 140px 22px 22px; }
+  .ms-hero-title { color: #fff; font-size: clamp(2rem, 5vw, 2.9rem); margin-bottom: .5rem; }
+  .ms-hero-text { color: #dfe6f7; margin-bottom: 1.25rem; }
+  .ms-hero .btn-light { color: var(--ms-blue); font-weight: 500; padding-inline: 1.3em; }
+  .ms-hero .ms-clouds { position: absolute; inset: auto 0 0 0; }
+</style>
+{% endblock style %}
+
+{% block content %}
+  <section class="ms-hero ms-sky mb-4">
+    <h1 class="ms-hero-title">오늘은 어떤 별을 읽었나요?</h1>
+    <p class="ms-hero-text">책마다 읽은 사람들의 감정이 작은 행성이 되어 떠 있어요</p>
+    {% if user.is_authenticated %}
+      <a href="{% url 'books:create' %}" class="btn btn-light text-nowrap">도서 등록</a>
+    {% else %}
+      <a href="{% url 'accounts:signup' %}" class="btn btn-light text-nowrap">나만의 별 만들기</a>
+    {% endif %}
+    <div class="ms-clouds"></div>
+  </section>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{% url 'books:index' %}"
+       class="btn btn-sm {% if not selected %}btn-ms{% else %}btn-outline-ms{% endif %}">전체</a>
+    {% for category in categories %}
+      <a href="{% url 'books:index' %}?category={{ category.pk }}"
+         class="btn btn-sm {% if selected == category.pk %}btn-ms{% else %}btn-outline-ms{% endif %}">{{ category.name }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+    {% for book in books %}
+      <div class="col">
+        <a href="{% url 'books:detail' book.pk %}" class="ms-card ms-book-card">
+          {% with cover=book.covers.0 %}
+            {% if cover %}
+              <span class="ms-book"><img src="{{ cover.cover_image.url }}" alt="" width="96" height="96" loading="lazy"></span>
+            {% else %}
+              <span class="ms-book ms-book-plain"><span class="ms-book-title">{{ book.title }}</span></span>
+            {% endif %}
+          {% endwith %}
+          <div class="d-flex flex-column" style="min-width: 0;">
+            {% if book.category %}
+              <span class="ms-badge align-self-start mb-2">{{ book.category.name }}</span>
+            {% endif %}
+            <h2 class="h5 mb-1">{{ book.title }}</h2>
+            <p class="ms-muted small mb-1">{{ book.author }}, 평점 ★ {{ book.rating }}</p>
+            <p class="small mb-2 text-truncate">{{ book.description }}</p>
+            <p class="small ms-muted mt-auto mb-0">행성 {{ book.covers|length }}개</p>
+          </div>
+        </a>
+      </div>
+    {% empty %}
+      <p class="ms-muted">아직 등록된 도서가 없습니다.</p>
+    {% endfor %}
+  </div>
+{% endblock content %}

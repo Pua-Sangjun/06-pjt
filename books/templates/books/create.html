@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h1 class="h3 mb-4">도서 등록</h1>
+
+  <div class="ms-card p-4 shadow-sm" style="max-width: 720px;">
+    <form action="{% url 'books:create' %}" method="POST"
+          data-wait="작가를 찾고 있어요|위키피디아를 뒤적이는 중이에요|대표작을 고르고 있어요">
+      {% csrf_token %}
+      {% include 'books/_form_fields.html' %}
+      <button type="submit" class="btn btn-ms">등록</button>
+      <a href="{% url 'books:index' %}" class="btn btn-outline-secondary">취소</a>
+    </form>
+  </div>
+{% endblock content %}
